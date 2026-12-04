@@ -78,6 +78,10 @@ final class AgentTokenService
 
     public static function permissions(User $user): array
     {
+        if ($user->role === 'adi_work') {
+            return ['dashboard'];
+        }
+
         $permissions = array_values(array_filter(
             ['dashboard', 'people', 'attendance_read', 'attendance', 'salary', 'read', 'payroll', 'export', 'approve', 'pay', 'settings'],
             fn ($permission) => Access::allows($user, $permission),

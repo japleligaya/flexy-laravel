@@ -373,6 +373,20 @@ class AgentIntegrationApiTest extends TestCase
         $this->login($user)->assertOk();
     }
 
+    public function test_adi_work_can_read_only_the_aggregate_dashboard(): void
+    {
+        $work = $this->account('adi_work');
+        $headers = $this->bearer($this->login($work)->assertOk()->json('tokens'));
+
+        $this->getJson(self::API.'/auth/me', $headers)->assertOk()->assertJsonPath('email', $work->email);
+        $this->getJson(self::API.'/capabilities', $headers)->assertOk()->assertExactJson(['permissions' => ['dashboard']]);
+        $this->getJson(self::API.'/dashboard', $headers)->assertOk();
+        $this->getJson(self::API.'/employees', $headers)->assertForbidden();
+        $this->getJson(self::API.'/payslips', $headers)->assertForbidden();
+        $this->postJson(self::API.'/employees/create/execute', [], $headers)->assertForbidden();
+        $this->actingAs($work)->get('/app')->assertForbidden();
+    }
+
     public function test_people_attendance_and_payslip_reads_enforce_permissions_and_project_fields(): void
     {
         $department = DB::table('departments')->insertGetId(['name' => 'Operations', 'description' => 'Private']);
@@ -381,7 +395,7 @@ class AgentIntegrationApiTest extends TestCase
         $period = $this->cutoff('2026-08-01', '2026-08-15', 'finalized');
         $ownEntry = DB::table('payroll_entries')->insertGetId(['employee_id' => $employee, 'payroll_period_id' => $period,
             'base_pay_cents' => 12345, 'snapshot' => '{"net_cents":12345}']);
-        DB::table('payroll_entries')->insert(['employee_id' => $other, 'payroll_period_id' => $period,
+        $otherEntry = DB::table('payroll_entries')->insertGetId(['employee_id' => $other, 'payroll_period_id' => $period,
             'base_pay_cents' => 23456, 'snapshot' => '{"net_cents":23456}']);
         DB::table('attendance_records')->insert(['employee_id' => $employee, 'work_date' => '2026-08-01', 'status' => 'present', 'notes' => 'Private']);
         $hr = $this->bearer($this->login($this->account('hr'))->assertOk()->json('tokens'));
@@ -415,6 +429,8 @@ class AgentIntegrationApiTest extends TestCase
             'records' => [['id' => (string) $ownEntry, 'period_id' => (string) $period]], 'page' => 1, 'has_more' => false,
         ]);
         $this->get(self::API."/payslips?employee_id=$other", $personal)->assertUnprocessable();
+        $this->getJson(self::API."/documents/payslip/$otherEntry", $personal)->assertNotFound();
+        $this->getJson(self::API."/document-files/payslip/$otherEntry", $personal)->assertNotFound();
         $this->get(self::API.'/employees', $personal)->assertForbidden();
         $this->get(self::API.'/employees?count_only=1', $personal)->assertForbidden();
         $linked->update(['employee_id' => null]);
