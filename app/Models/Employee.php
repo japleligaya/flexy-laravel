@@ -5,10 +5,16 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Validation\Rule;
 
 class Employee extends Model
 {
+    public function userAccount(): HasOne
+    {
+        return $this->hasOne(User::class);
+    }
+
     public static function rules(?self $employee = null): array
     {
         return [

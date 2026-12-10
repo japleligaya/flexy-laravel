@@ -6,6 +6,7 @@ use App\Models\AttendanceRecord;
 use App\Models\Employee;
 use App\Models\SalaryRate;
 use App\Support\Money;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -50,9 +51,27 @@ final class PayInputChanges
             'paid_leave' => 'required|boolean', 'leave_type' => 'nullable|string|max:60', 'reason' => 'required|string|min:5|max:500'];
     }
 
+    public static function attendanceExists(Employee $employee, string $date): bool
+    {
+        return $employee->attendanceRecords()->whereDate('work_date', Carbon::parse($date)->toDateString())->exists();
+    }
+
+    public static function createAttendance(array $data): AttendanceRecord
+    {
+        $data['work_date'] = Carbon::parse($data['work_date'])->toDateString();
+
+        return AttendanceRecord::create($data);
+    }
+
+    public static function canDeleteAttendance(AttendanceRecord $record): bool
+    {
+        return $record->approved_at === null;
+    }
+
     public static function approveAttendance(AttendanceRecord $record, array $data, int|string $actor): void
     {
         DB::transaction(function () use ($data, $record, $actor) {
+            $record = AttendanceRecord::whereKey($record->getKey())->lockForUpdate()->firstOrFail();
             $before = $record->getAttributes();
             $record->update(['approved_overtime_minutes' => $data['approved_overtime_minutes'], 'paid_leave' => $data['paid_leave'],
                 'leave_type' => $data['leave_type'] ?? $record->leave_type, 'approved_by' => $actor, 'approved_at' => now()]);

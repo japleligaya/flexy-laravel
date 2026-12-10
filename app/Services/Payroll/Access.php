@@ -9,7 +9,7 @@ final class Access
 {
     public static function allows(?User $user, string $permission): bool
     {
-        if (! $user) {
+        if (! $user || ! $user->is_active) {
             return false;
         }
         if ($user->role === 'super_admin') {

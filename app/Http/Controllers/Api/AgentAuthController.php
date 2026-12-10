@@ -22,7 +22,7 @@ final class AgentAuthController
         $provider = Auth::createUserProvider(config('auth.guards.web.provider'));
         $user = $timebox->call(function (Timebox $timebox) use ($provider, $credentials) {
             $user = $provider->retrieveByCredentials($credentials);
-            if (! $user instanceof User || ! $provider->validateCredentials($user, $credentials)) {
+            if (! $user instanceof User || ! $user->is_active || ! $provider->validateCredentials($user, $credentials)) {
                 return null;
             }
 

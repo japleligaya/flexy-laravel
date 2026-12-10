@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\User;
+use App\Services\Payroll\EmployeeChanges;
 use App\Models\PayrollPeriod;
 use App\Services\Payroll\AgentMutation;
 use App\Services\Payroll\Audit;
@@ -100,7 +101,7 @@ final class AgentSyntheticEmployeeBatchController
                             (int) $row->monthly_salary_cents === 0 && ($row->email === null ||
                                 $row->email === strtolower($row->employee_number).'@example.test'), 409);
                         abort_if($operation === 'delete' &&
-                            ($row->hasPayrollHistory() || User::where('employee_id', $row->id)->exists()), 409);
+                            EmployeeChanges::deletionBlocker($row) !== null, 409);
                         if ($operation === 'update') {
                             Validator::make([
                                 'employee_number' => $row->employee_number, 'first_name' => $row->first_name,

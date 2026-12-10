@@ -15,6 +15,7 @@ use App\Http\Controllers\PayslipController;
 use App\Http\Controllers\PayrollPreviewController;
 use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\UserManagementController;
 
 Route::view('/', 'landing.index')->name('landing');
 
@@ -31,7 +32,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/payslips/{payrollEntry}/pdf', [PayslipController::class, 'download'])->name('payslips.download');
     Route::get('/payroll-settings', [PayrollSettingsController::class, 'index'])->middleware('payroll.permission:settings')->name('payroll-settings.index');
     Route::post('/payroll-settings', [PayrollSettingsController::class, 'store'])->middleware('payroll.permission:settings')->name('payroll-settings.store');
-    Route::post('/payroll-settings/users/{user}', [PayrollSettingsController::class, 'role'])->middleware('payroll.permission:settings')->name('payroll-settings.role');
+    Route::post('/payroll-settings/users/{user}', [UserManagementController::class, 'update'])->middleware('payroll.permission:settings')->name('payroll-settings.role');
+    Route::middleware('payroll.permission:settings')->prefix('users')->name('users.')->group(function () {
+        Route::get('/', [UserManagementController::class, 'index'])->name('index');
+        Route::get('/create', [UserManagementController::class, 'create'])->name('create');
+        Route::post('/', [UserManagementController::class, 'store'])->name('store');
+        Route::get('/{user}/edit', [UserManagementController::class, 'edit'])->name('edit');
+        Route::patch('/{user}', [UserManagementController::class, 'update'])->name('update');
+        Route::patch('/{user}/status', [UserManagementController::class, 'status'])->name('status');
+        Route::patch('/{user}/password', [UserManagementController::class, 'password'])->name('password');
+    });
     Route::post('/payroll-adjustments', [PayrollSettingsController::class, 'adjustment'])->middleware('payroll.permission:payroll')->name('payroll-adjustments.store');
     Route::post('/attendance/{attendanceRecord}/approve', [AttendanceController::class, 'approve'])->middleware('payroll.permission:approve')->name('attendance.approve');
     Route::post('/payroll-periods/{payrollPeriod}/generate', [PayrollEngineController::class, 'generate'])->middleware('payroll.permission:payroll')->name('payroll-engine.generate');

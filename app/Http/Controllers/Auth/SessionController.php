@@ -23,11 +23,12 @@ class SessionController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt($credentials)) {
+        if (! Auth::attempt($credentials + ['is_active' => true])) {
             throw ValidationException::withMessages(['email' => 'Invalid email or password.']);
         }
 
         $request->session()->regenerate();
+        $request->session()->put('payroll_auth_version', $request->user()->auth_version);
 
         return $request->user()->role === 'employee' ? redirect()->route('payslips.index') : redirect()->intended(route('dashboard'));
     }

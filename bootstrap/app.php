@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['payroll.permission' => \App\Http\Middleware\PayrollPermission::class]);
+        $middleware->web(append: [\App\Http\Middleware\CurrentPayrollSession::class]);
 
         if ($_SERVER['FLEXY_VERCEL_ENTRYPOINT'] ?? false) {
             $middleware->trustProxies(

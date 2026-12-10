@@ -4,11 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Department;
 use App\Models\Employee;
+use App\Services\Payroll\EmployeeChanges;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class EmployeeController extends Controller
@@ -40,15 +40,13 @@ class EmployeeController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $this->validated($request);
-        DB::transaction(function () use ($request, $data) {
-            $employee = Employee::create($data);
-            $effective = $request->input('initial_effective_on') ?: ($data['hired_on'] ?? null);
-            if ($effective && $data['monthly_salary_cents'] > 0) {
-                $employee->salaryRates()->create(['effective_on' => $effective, 'basis' => $request->input('initial_basis', 'monthly'),
-                    'amount_cents' => $data['monthly_salary_cents'], 'reason' => 'Initial rate confirmed with employee creation', 'created_by' => auth()->id()]);
-            }
-        });
+        $data = $request->validate(Employee::rules());
+        DB::transaction(fn () => EmployeeChanges::create(
+            EmployeeChanges::profile($data),
+            Money::toCents((string) $data['monthly_salary']),
+            $data['initial_effective_on'] ?? $data['hired_on'] ?? null,
+            $data['initial_basis'] ?? 'monthly',
+        ));
 
         return redirect()->route('employees.index')->with('success', 'Employee created.');
     }
@@ -63,33 +61,23 @@ class EmployeeController extends Controller
 
     public function update(Request $request, Employee $employee): RedirectResponse
     {
-        $data = $this->validated($request, $employee);
-        if ((int) $data['monthly_salary_cents'] !== (int) $employee->monthly_salary_cents) {
-            throw ValidationException::withMessages(['monthly_salary' => 'Use salary rate history to change pay with an effective date. Legacy display cannot change payroll.']);
-        }
-        DB::transaction(fn () => $employee->update($data));
+        $data = $request->validate(Employee::rules($employee));
+        EmployeeChanges::requireUnchangedSalary($employee, (string) $data['monthly_salary']);
+        DB::transaction(fn () => $employee->update(EmployeeChanges::profile($data)));
 
         return redirect()->route('employees.index')->with('success', 'Employee updated.');
     }
 
     public function destroy(Employee $employee): RedirectResponse
     {
-        if ($employee->hasPayrollHistory()) {
-            return back()->with('error', 'Employee has payroll/attendance/salary-rate history. Set employee to inactive instead.');
-        }
-        $employee->delete();
+        return DB::transaction(function () use ($employee) {
+            $employee = Employee::whereKey($employee->getKey())->lockForUpdate()->firstOrFail();
+            if ($message = EmployeeChanges::deletionBlocker($employee)) {
+                return back()->with('error', $message);
+            }
+            $employee->delete();
 
-        return back()->with('success', 'Employee deleted.');
-    }
-
-    private function validated(Request $request, ?Employee $employee = null): array
-    {
-        $data = $request->validate(Employee::rules($employee));
-        $data['monthly_salary_cents'] = Money::toCents((string) $data['monthly_salary']);
-        unset($data['initial_effective_on'], $data['initial_basis']);
-        $data['is_active'] = $data['is_active'] === '1';
-        unset($data['monthly_salary']);
-
-        return $data;
+            return back()->with('success', 'Employee deleted.');
+        }, 3);
     }
 }
