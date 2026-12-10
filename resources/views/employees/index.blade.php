@@ -5,7 +5,7 @@
 <div class="container-fluid pro-page pro-admin-v5">
   <div class="pro-page-heading">
     <div><p class="eyebrow">WORKSPACE / PEOPLE</p><h1>Employee directory</h1><p>One place to manage your workforce, departments and compensation references.</p></div>
-    <div class="pro-heading-actions"><a class="btn btn-primary" href="{{ route('employees.create') }}"><i class="ti ti-user-plus me-1"></i> Add employee</a></div>
+    <div class="pro-heading-actions"><a class="btn btn-outline-primary" href="{{ route('employee-summary') }}">Employee summary</a><a class="btn btn-primary" href="{{ route('employees.create') }}"><i class="ti ti-user-plus me-1"></i> Add employee</a></div>
   </div>
   <div class="pro-module-intro mb-4">
     <div class="pro-module-symbol"><i class="ti ti-users-group"></i></div>

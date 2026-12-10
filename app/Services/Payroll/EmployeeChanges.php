@@ -45,7 +45,7 @@ final class EmployeeChanges
     public static function deletionBlocker(Employee $employee): ?string
     {
         if ($employee->hasPayrollHistory()) {
-            return 'Employee has payroll/attendance/salary-rate history. Set employee to inactive instead.';
+            return 'Employee has payroll, attendance, salary-rate or leave records. Set employee to inactive instead.';
         }
         if ($employee->userAccount()->exists()) {
             return 'This employee has a linked user account. Unlink the account in User Management before deleting the employee.';

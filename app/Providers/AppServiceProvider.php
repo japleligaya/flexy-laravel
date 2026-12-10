@@ -39,7 +39,7 @@ class AppServiceProvider extends ServiceProvider
             PayrollPayment::class, PayrollSetting::class, PayrollCorrection::class] as $model) {
             $model::observe(PayrollAuditObserver::class);
         }
-        foreach (['dashboard', 'people', 'salary', 'attendance_read', 'attendance', 'payroll', 'read', 'approve', 'export', 'pay', 'settings'] as $ability) {
+        foreach (['dashboard', 'people', 'salary', 'attendance_read', 'attendance', 'payroll', 'read', 'approve', 'export', 'pay', 'settings', 'leave_read', 'leave_decide'] as $ability) {
             Gate::define($ability, fn ($user) => Access::allows($user, $ability));
         }
     }

@@ -17,9 +17,9 @@ final class Access
         }
 
         return in_array($permission, match ($user->role) {
-            'hr' => ['dashboard', 'people', 'attendance_read', 'attendance', 'salary'],
+            'hr' => ['dashboard', 'people', 'attendance_read', 'attendance', 'salary', 'leave_read'],
             'payroll_officer' => ['dashboard', 'payroll', 'read', 'export', 'salary', 'attendance_read', 'attendance'],
-            'approver' => ['dashboard', 'read', 'approve', 'export', 'pay', 'attendance_read'],
+            'approver' => ['dashboard', 'read', 'approve', 'export', 'pay', 'attendance_read', 'leave_read', 'leave_decide'],
             default => [],
         }, true);
     }

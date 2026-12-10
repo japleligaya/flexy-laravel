@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'assistant_api' => env('PAYROLLGO_ASSISTANT_API', false),
     'engine_version' => '9.0.0',
     // End of verification coverage, not a claimed legal expiry. Later payroll is gated.
     'verified_through' => '2026-11-22',

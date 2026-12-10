@@ -19,6 +19,9 @@
 @can('export')                <li class="sidebar-item"><a class="sidebar-link {{ request()->routeIs('reports.*') ? 'active' : '' }}" href="{{ route('reports.index') }}" @if(request()->routeIs('reports.*')) aria-current="page"  @endif  title="Reports"><span><i class="ti ti-chart-bar"></i></span><span class="hide-menu">Reports &amp; CSV</span></a></li> @endcan
                 @can('settings')<li class="sidebar-item"><a class="sidebar-link" href="{{ route('payroll-settings.index') }}"><span><i class="ti ti-settings"></i></span><span class="hide-menu">Payroll settings</span></a></li> @endcan 
                 @can('settings')<li class="sidebar-item"><a class="sidebar-link {{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}" @if(request()->routeIs('users.*')) aria-current="page" @endif><span><i class="ti ti-user-cog"></i></span><span class="hide-menu">User Management</span></a></li>@endcan
+@if(auth()->user()->can('leave_read') || \App\Services\Payroll\LeaveLedger::personal(auth()->user()))
+    <li class="sidebar-item"><a class="sidebar-link {{ request()->routeIs('leave.*') ? 'active' : '' }}" href="{{ route('leave.index') }}"><span><i class="ti ti-calendar-event"></i></span><span class="hide-menu">Leave</span></a></li>
+@endif
 <li class="sidebar-item"><a class="sidebar-link" href="{{ route('payslips.index') }}"><span><i class="ti ti-file"></i></span><span class="hide-menu">My payslips</span></a></li>
 <li class="nav-small-cap mt-3"><i class="ti ti-dots nav-small-cap-icon"></i><span class="hide-menu">GENERAL</span></li>
                 <li class="sidebar-item"><a class="sidebar-link" href="{{ route('landing') }}"><span><i class="ti ti-world"></i></span><span class="hide-menu">Public website</span></a></li>
