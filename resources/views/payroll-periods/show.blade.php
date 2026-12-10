@@ -34,7 +34,7 @@
     @if($period->isDraft()&&$policy) @can('payroll')<form method="POST" action="{{ route('payroll-engine.generate',$period) }}" data-pro-submit-lock>@csrf<button class="btn btn-primary" aria-label="Generate payroll for all eligible employees">Generate Payroll</button></form>@endcan @endif
     <form method="GET"><label class="visually-hidden" for="readiness">Show employees</label><select id="readiness" name="readiness" class="form-select" onchange="this.form.submit()"><option value="all" @selected($filter==='all')>All employees</option><option value="needs-review" @selected($filter==='needs-review')>Needs attention</option><option value="ready" @selected($filter==='ready')>Ready to review</option></select></form>
     @can('settings')<a href="{{ route('payroll-setup',['return_period'=>$period->id]) }}" class="btn btn-outline-secondary">Review setup</a>@endcan
-    @can('export')<details><summary>More actions</summary><a class="btn btn-outline-primary" href="{{ route('reports.payroll.csv',$period) }}">Export CSV</a></details>@endcan
+    @can('export')<details><summary>More actions</summary><a class="btn btn-outline-primary" href="{{ route('reports.payroll.csv',$period) }}">Export CSV</a> <a class="btn btn-outline-primary" href="{{ route('payroll-audit.index',$period) }}">Payroll audit</a></details>@endcan
   </div>
   @if($period->isDraft()) @can('payroll')
     @php $unreviewedReady=$ready->whereNull('reviewed_at'); @endphp

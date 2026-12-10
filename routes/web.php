@@ -16,6 +16,9 @@ use App\Http\Controllers\PayrollPreviewController;
 use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\LeaveController;
+use App\Http\Controllers\PayrollAuditReportController;
+use App\Http\Controllers\WorkforceReportController;
 
 Route::view('/', 'landing.index')->name('landing');
 
@@ -58,10 +61,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
     Route::get('/app', [DashboardController::class, 'index'])->name('dashboard');
     Route::resource('departments', DepartmentController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::get('/employee-summary', [WorkforceReportController::class, 'employees'])->middleware('payroll.permission:people')->name('employee-summary');
     Route::resource('employees', EmployeeController::class)->except(['show']);
     Route::get('/employees/{employee}/salary-rates', [EmployeeSalaryRateController::class, 'index'])->name('employees.salary-rates.index');
     Route::post('/employees/{employee}/salary-rates', [EmployeeSalaryRateController::class, 'store'])->name('employees.salary-rates.store');
     Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
+    Route::get('/attendance/summary', [WorkforceReportController::class, 'attendance'])->middleware('payroll.permission:attendance_read')->name('attendance.summary');
+    Route::post('/attendance/reporting-rule', [WorkforceReportController::class, 'saveAttendanceRule'])->middleware('payroll.permission:settings')->name('attendance.reporting-rule');
     Route::post('/attendance', [AttendanceController::class, 'store'])->name('attendance.store');
     Route::delete('/attendance/{attendanceRecord}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
     Route::get('/payroll-periods', [PayrollPeriodController::class, 'index'])->name('payroll-periods.index');
@@ -75,7 +81,19 @@ Route::middleware('auth')->group(function () {
     Route::put('/payroll-periods/{payrollPeriod}/entries/{payrollEntry}', [PayrollEntryController::class, 'update'])->name('payroll-entries.update');
     Route::delete('/payroll-periods/{payrollPeriod}/entries/{payrollEntry}', [PayrollEntryController::class, 'destroy'])->name('payroll-entries.destroy');
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/payroll-audit/{payrollPeriod}', [PayrollAuditReportController::class, 'index'])->middleware('payroll.permission:export')->name('payroll-audit.index');
+    Route::get('/payroll-audit/{payrollPeriod}/entries/{payrollEntry}', [PayrollAuditReportController::class, 'entry'])->middleware('payroll.permission:read')->name('payroll-audit.entry');
     Route::get('/reports/payroll/{payrollPeriod}/csv', [ReportController::class, 'payrollCsv'])->name('reports.payroll.csv');
+
+    Route::get('/leave', [LeaveController::class, 'index'])->name('leave.index');
+    Route::post('/leave/requests', [LeaveController::class, 'submit'])->name('leave.submit');
+    Route::patch('/leave/requests/{leaveRequest}', [LeaveController::class, 'transition'])->name('leave.transition');
+    Route::middleware('payroll.permission:settings')->prefix('leave/setup')->group(function () {
+        Route::get('/', [LeaveController::class, 'setup'])->name('leave.setup');
+        Route::post('/types', [LeaveController::class, 'saveType'])->name('leave.types.store');
+        Route::patch('/types/{leaveType}', [LeaveController::class, 'saveType'])->name('leave.types.update');
+        Route::post('/entitlements', [LeaveController::class, 'allocate'])->name('leave.allocate');
+    });
 });
 
 // Server checks cover every legacy module as well as the new engine endpoints.

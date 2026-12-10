@@ -37,7 +37,14 @@ class Employee extends Model
     public function hasPayrollHistory(): bool
     {
         return $this->payrollEntries()->exists() || $this->attendanceRecords()->exists() || $this->salaryRates()->exists()
+            || $this->leaveRequests()->exists()
+            || \Illuminate\Support\Facades\DB::table('leave_entitlements')->where('employee_id', $this->id)->exists()
             || PayrollAdjustment::where('employee_id', $this->id)->exists();
+    }
+
+    public function leaveRequests(): HasMany
+    {
+        return $this->hasMany(LeaveRequest::class);
     }
 
     protected $fillable = [
