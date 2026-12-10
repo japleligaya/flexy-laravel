@@ -9,6 +9,7 @@ use App\Services\Payroll\AgentMutation;
 use App\Services\Payroll\AttendanceDraftCalculator;
 use App\Services\Payroll\Audit;
 use App\Services\Payroll\CutoffDraft;
+use App\Services\Payroll\PayInputChanges;
 use App\Services\Payroll\PayrollEngine;
 use App\Services\Payroll\PayrollSimulation;
 use App\Services\Payroll\PayrollWorkflow;
@@ -64,7 +65,7 @@ final class AgentRoutineController
                     }
                 }
                 if ($operation === 'attendance-delete') {
-                    abort_if($target->approved_at !== null, 409);
+                    abort_unless(PayInputChanges::canDeleteAttendance($target), 409);
                 }
                 $before = $target instanceof Employee ? ['id' => (string) $target->id] : ($target ? $this->record($target) : null);
                 $revision = $target?->getRawOriginal();
@@ -79,7 +80,7 @@ final class AgentRoutineController
 
                 return [$before, $revision, function () use ($operation, $data, $target, $user, $draft, $eligible) {
                     $result = match ($operation) {
-                        'attendance-create' => AttendanceRecord::create($data),
+                        'attendance-create' => PayInputChanges::createAttendance($data),
                         'period-create' => $draft->create($data),
                         default => $target,
                     };
@@ -147,7 +148,7 @@ final class AgentRoutineController
     {
         $employee = $this->find(new Employee, $data['employee_id'], $lock);
         abort_unless($employee->is_active, 422);
-        abort_if(AttendanceRecord::where('employee_id', $employee->id)->whereDate('work_date', $data['work_date'])->exists(), 409);
+        abort_if(PayInputChanges::attendanceExists($employee, $data['work_date']), 409);
 
         return $employee;
     }

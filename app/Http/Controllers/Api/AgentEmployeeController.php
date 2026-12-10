@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Employee;
-use App\Models\User;
 use App\Services\Payroll\AgentMutation;
 use App\Services\Payroll\Audit;
+use App\Services\Payroll\EmployeeChanges;
 use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -49,7 +49,7 @@ final class AgentEmployeeController
                 $target = $create ? null : ($lock ? $query->lockForUpdate() : $query)->findOrFail($body['id']);
                 $attrs = [];
                 if ($delete) {
-                    abort_if($target->hasPayrollHistory() || User::where('employee_id', $target->id)->exists(), 409);
+                    abort_if(EmployeeChanges::deletionBlocker($target) !== null, 409);
                 } else {
                     $incoming = array_intersect_key($body, array_fill_keys(self::FIELDS, true));
                     if (! $create) {
@@ -63,10 +63,7 @@ final class AgentEmployeeController
                     if ($create) {
                         abort_unless(Money::toCents((string) $validated['monthly_salary']) === 0, 422);
                     }
-                    $attrs = array_intersect_key($validated, $incoming);
-                    if (array_key_exists('is_active', $attrs)) {
-                        $attrs['is_active'] = $attrs['is_active'] === '1';
-                    }
+                    $attrs = EmployeeChanges::profile(array_intersect_key($validated, $incoming));
                 }
 
                 return [$target ? $this->record($target) : null, $target?->getRawOriginal(), function () use ($operation, $target, $delete, $attrs, $actor) {
@@ -75,7 +72,7 @@ final class AgentEmployeeController
                     } elseif ($target) {
                         $target->update($attrs);
                     } else {
-                        $target = Employee::create($attrs);
+                        $target = EmployeeChanges::create($attrs);
                     }
                     Audit::record('agent_employee_'.$operation, $target, actorId: $actor->getKey());
 

@@ -18,23 +18,26 @@ final class AgentTokenService
 
     public function issue(User $user): array
     {
-        $this->requireEligible($user);
         $now = now()->timestamp;
-        $familyExpiry = $now + self::FAMILY_SECONDS;
-        [$tokens, $attributes] = $this->newPair($now, $familyExpiry);
-
         $expired = DB::table(self::TABLE)->where('family_expires_at', '<=', $now)
             ->orderBy('family_expires_at')->limit(100)->pluck('id');
         if ($expired->isNotEmpty()) {
             DB::table(self::TABLE)->whereIn('id', $expired)->delete();
         }
 
-        DB::table(self::TABLE)->insert($attributes + [
-            'user_id' => $user->getKey(),
-            'family_expires_at' => $familyExpiry,
-        ]);
+        return DB::transaction(function () use ($user, $now) {
+            $current = $this->requireEligible(User::whereKey($user->getKey())->lockForUpdate()->first());
+            abort_unless($user->auth_version === $current->auth_version, 401);
+            $familyExpiry = $now + self::FAMILY_SECONDS;
+            [$tokens, $attributes] = $this->newPair($now, $familyExpiry);
 
-        return $tokens;
+            DB::table(self::TABLE)->insert($attributes + [
+                'user_id' => $current->getKey(),
+                'family_expires_at' => $familyExpiry,
+            ]);
+
+            return $tokens;
+        }, 3);
     }
 
     public function identify(#[SensitiveParameter] ?string $token): User
@@ -76,8 +79,17 @@ final class AgentTokenService
             ->whereNull('revoked_at')->update(['revoked_at' => now()->timestamp]);
     }
 
+    public function revokeForUser(User $user): void
+    {
+        DB::table(self::TABLE)->where('user_id', $user->getKey())
+            ->whereNull('revoked_at')->update(['revoked_at' => now()->timestamp]);
+    }
+
     public static function permissions(User $user): array
     {
+        if (! $user->is_active) {
+            return [];
+        }
         if ($user->role === 'adi_work') {
             return ['dashboard'];
         }
@@ -98,7 +110,7 @@ final class AgentTokenService
 
     private function requireEligible(?User $user): User
     {
-        abort_if($user === null, 401);
+        abort_if($user === null || ! $user->is_active, 401);
         abort_unless(self::permissions($user) !== [], 403);
 
         return $user;
